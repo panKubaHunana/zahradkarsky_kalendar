@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zahradní kalendář 2027</title>
+<meta name="theme-color" content="#264529">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zahradní kalendář">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--g:#264529;--g2:#3d7f35;--o:#c07a1a;--bg:#e6e9e1;--top:calc(48px + env(safe-area-inset-top));--bot:calc(58px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:#222}
+body{padding-top:var(--top);padding-bottom:calc(var(--bot) + 12px)}
+button{font:inherit;cursor:pointer}
+#top{position:fixed;z-index:50;top:0;left:0;right:0;height:var(--top);padding:env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));background:var(--g);color:#fff;display:flex;align-items:center;gap:4px}
+#top button{background:transparent;border:0;color:#fff;min-width:40px;height:40px;border-radius:10px;font-size:20px;line-height:1}
+#top button:active{background:rgba(255,255,255,.18)}
+#top .sp{flex:1}
+#pgind{font-size:15px!important;font-weight:600;min-width:72px!important;white-space:nowrap;padding:0 4px!important;font-variant-numeric:tabular-nums}
+#today{font-size:14px!important;font-weight:600;padding:0 10px;border:1px solid rgba(255,255,255,.5)!important;height:32px!important}
+#back{display:none;font-size:13px!important;font-weight:600;padding:0 8px;white-space:nowrap;background:var(--o)!important}
+#jump{display:none;width:70px;height:32px;font-size:16px;text-align:center;border-radius:8px;border:0}
+#doc{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0;width:max(100%,calc(var(--pw) + 12px))}
+.pg{position:relative;width:var(--pw);height:calc(var(--pw) * var(--ar));background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);flex:none;overflow:hidden}
+.pg img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pg svg.st{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ov{position:absolute;inset:0;font-size:calc(var(--pw) * .0235)}
+.lk,.cb,.cbrow{position:absolute;display:block;background:transparent;border:0;padding:0;margin:0}
+.lk,.cbrow{pointer-events:none}
+body.m-read .lk,body.m-read .cbrow{pointer-events:auto}
+.cb{pointer-events:auto}
+body.m-pen .cb,body.m-erase .cb{pointer-events:none}
+.cb::after{content:'';position:absolute;inset:-.28em -.8em}
+.cb svg{position:absolute;left:6%;top:-14%;width:104%;height:104%;overflow:visible;opacity:0;transition:opacity .12s;pointer-events:none}
+.cb.on svg{opacity:1}
+.cb svg path{fill:none;stroke:#2f7d32;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+textarea.note{position:absolute;touch-action:manipulation;background:transparent;border:0;outline:0;resize:none;overflow:hidden;color:#1d3f9e;font:inherit;line-height:1.3;padding:0 2px;margin:0;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive,sans-serif;min-height:1.3em}
+textarea.note:focus{box-shadow:0 0 0 1px rgba(29,63,158,.45);background:rgba(255,248,200,.35)}
+body.m-pen textarea.note,body.m-erase textarea.note{pointer-events:none}
+body.m-erase textarea.note{pointer-events:auto;caret-color:transparent}
+body.m-text .ov{cursor:text}
+body.m-pen .ov,body.m-erase .ov{touch-action:none;cursor:crosshair}
+#tools{position:fixed;z-index:50;left:0;right:0;bottom:0;height:var(--bot);padding:6px calc(8px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(8px + env(safe-area-inset-left));background:#fff;border-top:1px solid #cfd6c8;display:flex;gap:6px;align-items:center;justify-content:center}
+#tools button{flex:1;max-width:96px;height:44px;border:1px solid #cfd6c8;background:#f4f6f1;border-radius:12px;font-size:13px;color:#264529;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#tools button b{font-size:18px;line-height:1}
+#tools button.act{background:var(--g);color:#fff;border-color:var(--g)}
+#tools button:disabled{opacity:.4}
+#cols{display:none;gap:8px;align-items:center;margin:0 4px}
+body.m-pen #cols{display:flex}
+#cols i{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #999;display:block}
+#cols i.sel{box-shadow:0 0 0 3px var(--g)}
+#drawer{position:fixed;z-index:80;top:0;bottom:0;left:0;width:min(86vw,360px);background:#fff;transform:translateX(-102%);transition:transform .2s;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 0 20px;box-shadow:2px 0 14px rgba(0,0,0,.3)}
+#drawer.open{transform:none}
+#drawer h3{margin:6px 16px 8px;color:var(--g);font-family:Georgia,serif}
+#drawer a{display:flex;justify-content:space-between;gap:8px;padding:9px 16px;font-size:15px;border-bottom:1px solid #eef0ea;color:#222}
+#drawer a.l1{font-weight:700;color:var(--g);background:#f4f7f0}
+#drawer a.l2{padding-left:26px;color:var(--o);font-weight:600}
+#drawer a.l3{padding-left:38px;font-size:14px}
+#drawer a.l4{padding-left:50px;font-size:14px}
+#drawer a span{color:#7a8a76;font-variant-numeric:tabular-nums}
+#shade{position:fixed;z-index:70;inset:0;background:rgba(0,0,0,.4);display:none}
+#menu{position:fixed;z-index:90;top:var(--top);right:8px;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.35);display:none;min-width:240px;overflow:hidden}
+#menu button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:13px 16px;font-size:15px;border-bottom:1px solid #eef0ea}
+#menu button:active{background:#eef3ea}
+#menu a{display:block;padding:13px 16px;font-size:15px;color:#222;text-decoration:none;border-bottom:1px solid #eef0ea}
+#menu small{display:block;padding:8px 16px;color:#789;font-size:12px}
+#toast{position:fixed;z-index:100;left:50%;bottom:calc(var(--bot) + 14px);font-size:13px!important;transform:translateX(-50%);background:rgba(30,40,30,.92);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:88vw;text-align:center}
+#toast.show{opacity:1}
+#load{position:fixed;z-index:200;inset:0;background:var(--g);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Georgia,serif;font-size:20px;text-align:center;padding:20px}
+#load .bar{width:min(70vw,280px);height:6px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:#f5d867;transition:width .2s}
+#load small{font-family:-apple-system,"Segoe UI",sans-serif;font-size:13px;opacity:.75}
+@media print{#top,#tools,#drawer{display:none}body{padding:0}}
+</style>
+</head>
+<body class="m-read">
+<div id="load"><div>Zahradní kalendář 2027</div><div class="bar"><i id="lbar"></i></div><small id="lmsg">Načítám…</small></div>
+
+<header id="top">
+  <button id="bMenu" aria-label="Obsah">☰</button>
+  <button id="pgind" aria-label="Přejít na stránku">1 / 177</button>
+  <input id="jump" type="number" inputmode="numeric" min="1" aria-label="Číslo stránky">
+  <button id="back" aria-label="Zpět na předchozí místo">↩ Zpět</button>
+  <span class="sp"></span>
+  <button id="today">Dnes</button>
+  <button id="zOut" aria-label="Zmenšit">−</button>
+  <button id="zIn" aria-label="Zvětšit">+</button>
+  <button id="bMore" aria-label="Další">⋯</button>
+</header>
+
+<main id="doc"></main>
+
+<nav id="tools">
+  <button data-mode="read" class="act"><b>☝</b>Číst</button>
+  <button data-mode="text"><b>T</b>Text</button>
+  <button data-mode="pen"><b>✎</b>Pero</button>
+  <div id="cols"><i data-c="#1d3f9e" class="sel" style="background:#1d3f9e"></i><i data-c="#222" style="background:#222"></i><i data-c="#c0392b" style="background:#c0392b"></i></div>
+  <button data-mode="erase"><b>⌫</b>Guma</button>
+  <button id="bUndo"><b>↶</b>Vrátit</button>
+</nav>
+
+<aside id="drawer"><h3>Obsah</h3><div id="toc"></div></aside>
+<div id="shade"></div>
+<div id="menu">
+  <button id="mExport">Uložit zálohu zápisů…</button>
+  <button id="mImport">Obnovit ze zálohy…</button>
+  <button id="mOffline">Stáhnout celý kalendář do zařízení (offline)</button>
+  <a id="mPdf" href="kalendar.pdf" target="_blank" rel="noopener">Otevřít původní PDF</a>
+  <button id="mClear">Smazat všechny moje zápisy</button>
+  <small id="mInfo"></small>
+</div>
+<input type="file" id="fImport" accept="application/json,.json" hidden>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var VERSION='1.0';
+var LSK='zk2027.data.v1', LSP='zk2027.page', LSZ='zk2027.zoom';
+var META,N=0,W=594.96,H=841.92;
+var data={checks:{},notes:{},strokes:{}};
+var zoom=1,mode='read',color='#1d3f9e',cur=1,history=[],backStack=[];
+var pgEls=[];
+var $=function(s){return document.querySelector(s)};
+var doc=$('#doc');
+
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function loadData(){var s=lsGet(LSK);if(s){try{var d=JSON.parse(s);data={checks:d.checks||{},notes:d.notes||{},strokes:d.strokes||{}}}catch(e){}}}
+var saveT=null;
+function save(){clearTimeout(saveT);saveT=setTimeout(function(){if(!lsSet(LSK,JSON.stringify(data)))toast('Úložiště je plné – ulož zálohu zápisů (⋯).')},350)}
+function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('show')},2600)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+/* ---------- layout ---------- */
+function baseWidth(){return Math.min(window.innerWidth-12,900)}
+function pw(){return Math.round(baseWidth()*zoom)}
+function applyLayout(){
+  doc.style.setProperty('--pw',pw()+'px');
+  doc.style.setProperty('--ar',(H/W).toFixed(5));
+  document.documentElement.style.setProperty('--pw',pw()+'px');
+}
+function pctX(x){return (x/W*100).toFixed(3)+'%'}
+function pctY(y){return (y/H*100).toFixed(3)+'%'}
+function boxStyle(x0,y0,x1,y1){return 'left:'+pctX(x0)+';top:'+pctY(y0)+';width:'+pctX(x1-x0)+';height:'+pctY(y1-y0)}
+
+function buildPages(){
+  var frag=document.createDocumentFragment();
+  for(var n=1;n<=N;n++){
+    var pg=document.createElement('section');pg.className='pg';pg.dataset.n=n;
+    var im=document.createElement('img');im.alt='Strana '+n;im.decoding='async';im.draggable=false;pg.appendChild(im);
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','st');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('preserveAspectRatio','none');pg.appendChild(svg);
+    var ov=document.createElement('div');ov.className='ov';ov.dataset.n=n;pg.appendChild(ov);
+    var m=META.pages[n-1];
+    m.ln.forEach(function(l){var a=document.createElement('a');a.className='lk';a.style.cssText=boxStyle(l[0],l[1],l[2],l[3]);a.dataset.to=l[4];a.setAttribute('role','link');ov.appendChild(a)});
+    m.cb.forEach(function(b,i){
+      var key=n+':'+i,on=!!data.checks[key];
+      var row=document.createElement('button');row.className='cbrow'+(on?' on':'');row.dataset.k=key;row.style.cssText=boxStyle(b[0]-6,b[1]-3,552,b[1]+b[3]+4.5);row.setAttribute('aria-label','Odškrtnout úkol');ov.appendChild(row);
+      var c=document.createElement('button');c.className='cb'+(on?' on':'');c.dataset.k=key;c.style.cssText=boxStyle(b[0],b[1],b[0]+b[2],b[1]+b[3]);
+      c.innerHTML='<svg viewBox="0 0 12 12"><path d="M2 6.6 L5 9.6 L11.6 1.6"/></svg>';ov.appendChild(c);
+    });
+    (data.notes[n]||[]).forEach(function(nt){ov.appendChild(makeNote(n,nt))});
+    (data.strokes[n]||[]).forEach(function(s){svg.appendChild(makePath(s))});
+    frag.appendChild(pg);pgEls[n]=pg;
+  }
+  doc.appendChild(frag);
+}
+function makePath(s){
+  var p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d',pathD(s.p));p.setAttribute('stroke',s.c);p.setAttribute('stroke-width',s.w||1.7);
+  p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');p.dataset.id=s.id;return p;
+}
+function pathD(pts){
+  if(pts.length===1)return 'M'+pts[0][0]+' '+pts[0][1]+' l0.01 0';
+  var d='M'+pts[0][0]+' '+pts[0][1];
+  for(var i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i];d+=' Q'+a[0]+' '+a[1]+' '+((a[0]+b[0])/2).toFixed(1)+' '+((a[1]+b[1])/2).toFixed(1)}
+  return d;
+}
+function makeNote(n,nt){
+  var t=document.createElement('textarea');t.className='note';t.value=nt.t;t.dataset.id=nt.id;t.rows=1;t.spellcheck=false;
+  t.style.left=pctX(nt.x);t.style.top=pctY(nt.y);t.style.width=pctX(Math.max(60,Math.min(W-nt.x-14,380)));
+  var grow=function(){t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+  t.addEventListener('input',function(){nt.t=t.value;grow();save()});
+  t.addEventListener('blur',function(){if(!t.value.trim())removeNote(n,nt.id)});
+  t.addEventListener('click',function(){if(mode==='erase')removeNote(n,nt.id)});
+  setTimeout(grow,0);t._grow=grow;return t;
+}
+function removeNote(n,id){
+  var a=data.notes[n]||[];data.notes[n]=a.filter(function(x){return x.id!==id});
+  var el=pgEls[n].querySelector('textarea[data-id="'+id+'"]');if(el&&el.parentNode)el.parentNode.removeChild(el);save();
+}
+function afterLayoutGrow(){document.querySelectorAll('textarea.note').forEach(function(t){t._grow&&t._grow()})}
+
+/* ---------- zobrazení stránek (předrenderované obrázky původního PDF) ---------- */
+function src(n){return 'pages/'+('00'+n).slice(-3)+'.webp?v='+VERSION}
+function refresh(){
+  var vh=window.innerHeight;
+  for(var n=1;n<=N;n++){
+    var r=pgEls[n].getBoundingClientRect(),im=pgEls[n].firstChild;
+    if(r.bottom>-vh*1.5&&r.top<vh*2.5){if(!im.getAttribute('src'))im.src=src(n)}
+    else if(r.bottom<-vh*5||r.top>vh*6){if(im.getAttribute('src'))im.removeAttribute('src')}
+  }
+  updateCurrent();
+}
+var raf=0;function onScroll(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;refresh()})}
+function updateCurrent(){
+  var y=window.innerHeight*0.35,best=cur;
+  for(var n=Math.max(1,cur-3);n<=Math.min(N,cur+4);n++){var r=pgEls[n].getBoundingClientRect();if(r.top<=y&&r.bottom>y){best=n;break}}
+  if(best===cur){var r0=pgEls[cur].getBoundingClientRect();if(!(r0.top<=y&&r0.bottom>y)){for(var k=1;k<=N;k++){var rr=pgEls[k].getBoundingClientRect();if(rr.top<=y&&rr.bottom>y){best=k;break}}}}
+  if(best!==cur||!updateCurrent.init){cur=best;updateCurrent.init=1;$('#pgind').textContent=cur+' / '+N;lsSet(LSP,String(cur))}
+}
+function topOffset(){return parseFloat(getComputedStyle(document.body).paddingTop)||48}
+function scrollToPage(n,smooth){
+  n=Math.max(1,Math.min(N,n));var y=pgEls[n].getBoundingClientRect().top+window.scrollY-topOffset()-6;
+  window.scrollTo({top:y,left:Math.max(0,(document.documentElement.scrollWidth-window.innerWidth)/2),behavior:smooth?'smooth':'auto'});
+}
+function goTo(n,fromLink){
+  if(fromLink){backStack.push({page:cur,y:window.scrollY});$('#back').style.display='inline-block'}
+  scrollToPage(n,false);setTimeout(refresh,30);
+}
+function setZoom(z){
+  z=Math.max(1,Math.min(3,Math.round(z*4)/4));if(z===zoom)return;
+  var r=pgEls[cur].getBoundingClientRect(),frac=(topOffset()-r.top)/r.height;
+  zoom=z;lsSet(LSZ,String(z));applyLayout();
+  var r2=pgEls[cur].getBoundingClientRect();window.scrollBy(0,r2.top-topOffset()+frac*r2.height);
+  afterLayoutGrow();refresh();toast('Zvětšení '+Math.round(z*100)+' %');
+}
+
+/* ---------- interactions ---------- */
+function toggleCheck(k){
+  if(data.checks[k])delete data.checks[k];else data.checks[k]=1;
+  var on=!!data.checks[k];
+  document.querySelectorAll('[data-k="'+k+'"]').forEach(function(e){e.classList.toggle('on',on)});save();
+  if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}
+}
+doc.addEventListener('click',function(e){
+  var t=e.target;
+  if(t.classList.contains('cb')||t.classList.contains('cbrow')){toggleCheck(t.dataset.k);return}
+  if(t.closest&&t.closest('.cb')){toggleCheck(t.closest('.cb').dataset.k);return}
+  if(t.classList.contains('lk')&&mode==='read'){goTo(parseInt(t.dataset.to,10),true);return}
+  if(t.classList.contains('ov')&&mode==='text'){
+    var ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('note')){ae.blur();return}
+    var n=parseInt(t.dataset.n,10),r=t.getBoundingClientRect();
+    var x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+    var nt={id:uid(),x:+Math.max(8,Math.min(W-70,x)).toFixed(1),y:+Math.max(8,y-7).toFixed(1),t:''};
+    (data.notes[n]=data.notes[n]||[]).push(nt);history.push({t:'n',p:n,id:nt.id});
+    var el=makeNote(n,nt);t.appendChild(el);el.focus();save();
+  }
+});
+/* drawing & erasing */
+var drawing=null;
+doc.addEventListener('pointerdown',function(e){
+  if(mode!=='pen'&&mode!=='erase')return;
+  var ov=e.target.closest&&e.target.closest('.ov');if(!ov)return;
+  e.preventDefault();var n=parseInt(ov.dataset.n,10);
+  try{ov.setPointerCapture(e.pointerId)}catch(_){}
+  if(mode==='pen'){
+    var pt=pos(ov,e),s={id:uid(),c:color,w:1.7,p:[pt]};
+    var svg=pgEls[n].querySelector('svg.st'),path=makePath(s);svg.appendChild(path);
+    drawing={n:n,ov:ov,s:s,path:path,id:e.pointerId};
+  }else{drawing={n:n,ov:ov,erase:true,id:e.pointerId};eraseAt(n,pos(ov,e))}
+},{passive:false});
+doc.addEventListener('pointermove',function(e){
+  if(!drawing||e.pointerId!==drawing.id)return;e.preventDefault();
+  var pt=pos(drawing.ov,e);
+  if(drawing.erase){eraseAt(drawing.n,pt);return}
+  var last=drawing.s.p[drawing.s.p.length-1];
+  if(Math.abs(pt[0]-last[0])+Math.abs(pt[1]-last[1])<0.6)return;
+  drawing.s.p.push(pt);drawing.path.setAttribute('d',pathD(drawing.s.p));
+},{passive:false});
+function endDraw(e){
+  if(!drawing||(e&&e.pointerId!==drawing.id))return;
+  if(!drawing.erase){(data.strokes[drawing.n]=data.strokes[drawing.n]||[]).push(drawing.s);history.push({t:'s',p:drawing.n,id:drawing.s.id});save()}
+  drawing=null;
+}
+doc.addEventListener('pointerup',endDraw);doc.addEventListener('pointercancel',endDraw);
+function pos(ov,e){var r=ov.getBoundingClientRect();return [+((e.clientX-r.left)/r.width*W).toFixed(1),+((e.clientY-r.top)/r.height*H).toFixed(1)]}
+function eraseAt(n,pt){
+  var a=data.strokes[n];if(!a||!a.length)return;var rad=9,keep=[],ch=false;
+  a.forEach(function(s){
+    var hit=false;for(var i=0;i<s.p.length&&!hit;i++){var dx=s.p[i][0]-pt[0],dy=s.p[i][1]-pt[1];if(dx*dx+dy*dy<rad*rad)hit=true}
+    if(hit){ch=true;var el=pgEls[n].querySelector('path[data-id="'+s.id+'"]');if(el)el.parentNode.removeChild(el)}else keep.push(s);
+  });
+  if(ch){data.strokes[n]=keep;save()}
+}
+function undo(){
+  var h=history.pop();if(!h){toast('Není co vracet');return}
+  if(h.t==='s'){
+    data.strokes[h.p]=(data.strokes[h.p]||[]).filter(function(s){return s.id!==h.id});
+    var el=pgEls[h.p].querySelector('path[data-id="'+h.id+'"]');if(el)el.parentNode.removeChild(el);save();
+  }else removeNote(h.p,h.id);
+}
+function setMode(m){
+  mode=m;document.body.className='m-'+m;
+  document.querySelectorAll('#tools [data-mode]').forEach(function(b){b.classList.toggle('act',b.dataset.mode===m)});
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  if(m==='pen')toast('Kreslení: stránka se neposouvá, pro posun přepni na Číst.');
+  if(m==='text')toast('Klepni na stránku, kam chceš psát.');
+  if(m==='erase')toast('Přejížděj přes čáru, nebo klepni na text, který chceš smazat.');
+}
+document.querySelectorAll('#tools [data-mode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.mode)})});
+document.querySelectorAll('#cols i').forEach(function(i){i.addEventListener('click',function(){color=i.dataset.c;document.querySelectorAll('#cols i').forEach(function(x){x.classList.toggle('sel',x===i)})})});
+$('#bUndo').addEventListener('click',undo);
+
+/* ---------- chrome ---------- */
+function openDrawer(o){$('#drawer').classList.toggle('open',o);$('#shade').style.display=o?'block':'none'}
+$('#bMenu').addEventListener('click',function(){openDrawer(true)});
+$('#shade').addEventListener('click',function(){openDrawer(false);$('#menu').style.display='none'});
+$('#zIn').addEventListener('click',function(){setZoom(zoom+.25)});
+$('#zOut').addEventListener('click',function(){setZoom(zoom-.25)});
+$('#bMore').addEventListener('click',function(){var m=$('#menu');var o=m.style.display!=='block';m.style.display=o?'block':'none';$('#shade').style.display=o?'block':'none'});
+$('#back').addEventListener('click',function(){var b=backStack.pop();if(b){window.scrollTo(0,b.y);setTimeout(refresh,30)}if(!backStack.length)$('#back').style.display='none'});
+var jump=$('#jump'),ind=$('#pgind');
+ind.addEventListener('click',function(){ind.style.display='none';jump.style.display='inline-block';jump.value=cur;jump.focus();jump.select()});
+function endJump(go){var v=parseInt(jump.value,10);jump.style.display='none';ind.style.display='';if(go&&v)goTo(v,true)}
+jump.addEventListener('keydown',function(e){if(e.key==='Enter')endJump(true);if(e.key==='Escape')endJump(false)});
+jump.addEventListener('blur',function(){if(jump.style.display!=='none')endJump(false)});
+$('#today').addEventListener('click',function(){
+  var s=new Date(2027,0,4),t=new Date(),d=Math.floor((new Date(t.getFullYear(),t.getMonth(),t.getDate())-s)/(7*864e5));
+  if(d<0){goTo(8,true);toast('Kalendář začíná týdnem od 4. 1. 2027')}
+  else if(d>51){goTo(59,true);toast('Kalendář končí týdnem do 2. 1. 2028')}
+  else{goTo(8+d,true);toast('Týden '+(d+1))}
+});
+function buildToc(){
+  var h='';META.toc.forEach(function(t){h+='<a class="l'+t[0]+'" data-p="'+t[2]+'"><div>'+esc(t[1])+'</div><span>'+t[2]+'</span></a>'});
+  $('#toc').innerHTML=h;
+  $('#toc').addEventListener('click',function(e){var a=e.target.closest('a');if(a){openDrawer(false);goTo(parseInt(a.dataset.p,10),true)}});
+}
+function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+
+/* offline */
+$('#mOffline').addEventListener('click',function(){
+  $('#menu').style.display='none';$('#shade').style.display='none';
+  if(!('caches' in window)){toast('Tento prohlížeč offline režim nepodporuje.');return}
+  var i=1,fail=0;toast('Stahuji stránky… 0 / '+N);
+  (function next(){
+    if(i>N){toast(fail?('Hotovo, '+fail+' stránek se nepodařilo stáhnout – zkus znovu.'):'Hotovo – kalendář funguje i bez internetu.');return}
+    var n=i++;fetch(src(n)).then(function(r){if(!r.ok)fail++}).catch(function(){fail++}).then(function(){if(n%10===0)toast('Stahuji stránky… '+n+' / '+N);next()});
+  })();
+});
+/* backup */
+function exportData(){
+  var blob=new Blob([JSON.stringify({app:'zahradni-kalendar-2027',version:VERSION,saved:new Date().toISOString(),data:data})],{type:'application/json'});
+  var name='zahradni-kalendar-zaloha-'+new Date().toISOString().slice(0,10)+'.json';
+  var file=null;try{file=new File([blob],name,{type:'application/json'})}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Záloha zahradního kalendáře'}).catch(function(){});return}
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+$('#mExport').addEventListener('click',function(){$('#menu').style.display='none';$('#shade').style.display='none';exportData()});
+$('#mImport').addEventListener('click',function(){$('#fImport').click()});
+$('#fImport').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var j=JSON.parse(r.result);if(!j.data)throw 0;if(!confirm('Nahradit současné zápisy zálohou?'))return;lsSet(LSK,JSON.stringify(j.data));location.reload()}catch(_){toast('Soubor není platná záloha.')}};
+  r.readAsText(f);e.target.value='';
+});
+$('#mClear').addEventListener('click',function(){
+  $('#menu').style.display='none';$('#shade').style.display='none';
+  if(confirm('Opravdu smazat všechna odškrtnutí, poznámky i kresby? Nelze vrátit (doporučuji nejdřív uložit zálohu).')){lsSet(LSK,JSON.stringify({checks:{},notes:{},strokes:{}}));location.reload()}
+});
+
+/* ---------- start ---------- */
+function start(){
+  loadData();
+  var z=parseFloat(lsGet(LSZ));if(z>=1&&z<=3)zoom=z;
+  $('#mInfo').textContent='Verze '+VERSION+' · zápisy se ukládají jen v tomto zařízení';
+  fetch('meta.json').then(function(r){return r.json()}).then(function(m){
+    META=m;W=m.w;H=m.h;N=m.pages.length;applyLayout();buildPages();buildToc();
+    var p=parseInt(lsGet(LSP),10)||1;
+    $('#load').style.display='none';scrollToPage(p,false);cur=p;
+    window.addEventListener('scroll',onScroll,{passive:true});
+    window.addEventListener('resize',function(){applyLayout();afterLayoutGrow();refresh()});
+    refresh();
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  }).catch(function(e){$('#lmsg').textContent='Nepodařilo se načíst kalendář: '+(e&&e.message||e)});
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+window.__zk={goTo:goTo,setMode:setMode,get data(){return data}};
+start();
+})();
+</script>
+</body>
+</html>
