@@ -40,7 +40,7 @@ body.m-pen .cb,body.m-erase .cb{pointer-events:none}
 .cb svg{position:absolute;left:6%;top:-14%;width:104%;height:104%;overflow:visible;opacity:0;transition:opacity .12s;pointer-events:none}
 .cb.on svg{opacity:1}
 .cb svg path{fill:none;stroke:#2f7d32;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-textarea.note{position:absolute;touch-action:manipulation;background:transparent;border:0;outline:0;resize:none;overflow:hidden;color:#1d3f9e;font:inherit;line-height:1.3;padding:0 2px;margin:0;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive,sans-serif;min-height:1.3em}
+textarea.note{position:absolute;touch-action:manipulation;background:transparent;border:0;outline:0;resize:none;overflow:hidden;color:#1d3f9e;font:inherit;line-height:1.3;padding:0 2px;margin:0;font-family:var(--nf,"Segoe Print","Bradley Hand","Comic Sans MS",cursive,sans-serif);min-height:1.3em}
 textarea.note:focus{box-shadow:0 0 0 1px rgba(29,63,158,.45);background:rgba(255,248,200,.35)}
 body.m-pen textarea.note,body.m-erase textarea.note{pointer-events:none}
 body.m-erase textarea.note{pointer-events:auto;caret-color:transparent}
@@ -75,6 +75,13 @@ body.m-pen #cols{display:flex}
 #inst button{border:0;border-radius:10px;height:36px;padding:0 12px;font-size:14px}
 #inst #iGo{background:var(--g);color:#fff;font-weight:600}
 #inst #iNo{background:transparent;color:#789;font-size:20px;padding:0 6px}
+#fdlg{position:fixed;z-index:95;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
+#fdlg .box{background:#fff;border-radius:16px;width:min(100%,420px);max-height:86vh;overflow:auto;padding:14px 14px 10px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#fdlg h4{margin:2px 4px 10px;color:var(--g);font-family:Georgia,serif;font-size:18px}
+#fdlg button.f{display:block;width:100%;text-align:left;background:#f4f6f1;border:2px solid #dfe5d8;border-radius:12px;padding:9px 12px;margin-bottom:8px;color:#1d3f9e;font-size:19px}
+#fdlg button.f small{display:block;font:12px -apple-system,"Segoe UI",sans-serif;color:#789}
+#fdlg button.f.sel{border-color:var(--g2);background:#eaf3e4}
+#fdlg .close{width:100%;border:0;background:var(--g);color:#fff;border-radius:12px;height:42px;font-size:15px;margin-top:2px}
 #toast{position:fixed;z-index:100;left:50%;bottom:calc(var(--bot) + 14px);font-size:13px!important;transform:translateX(-50%);background:rgba(30,40,30,.92);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:88vw;text-align:center}
 #toast.show{opacity:1}
 #load{position:fixed;z-index:200;inset:0;background:var(--g);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Georgia,serif;font-size:20px;text-align:center;padding:20px}
@@ -113,6 +120,7 @@ body.m-pen #cols{display:flex}
 <aside id="drawer"><h3>Obsah</h3><div id="toc"></div></aside>
 <div id="shade"></div>
 <div id="menu">
+  <button id="mFont">Písmo poznámek…</button>
   <button id="mExport">Uložit zálohu zápisů…</button>
   <button id="mImport">Obnovit ze zálohy…</button>
   <button id="mOffline">Stáhnout celý kalendář do zařízení (offline)</button>
@@ -122,12 +130,13 @@ body.m-pen #cols{display:flex}
 </div>
 <input type="file" id="fImport" accept="application/json,.json" hidden>
 <div id="inst" role="dialog" aria-label="Instalace aplikace"><span class="tx" id="iTx"></span><button id="iGo">Instalovat</button><button id="iNo" aria-label="Zavřít">✕</button></div>
+<div id="fdlg"><div class="box"><h4>Písmo poznámek</h4><div id="flist"></div><button class="close" id="fClose">Hotovo</button></div></div>
 <div id="toast"></div>
 
 <script>
 (function(){
 'use strict';
-var VERSION='1.1',PAGEV='1';
+var VERSION='1.2',PAGEV='1';
 var LSK='zk2027.data.v1', LSP='zk2027.page', LSZ='zk2027.zoom';
 var META,N=0,W=594.96,H=841.92;
 var data={checks:{},notes:{},strokes:{}};
@@ -188,9 +197,18 @@ function pathD(pts){
   for(var i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i];d+=' Q'+a[0]+' '+a[1]+' '+((a[0]+b[0])/2).toFixed(1)+' '+((a[1]+b[1])/2).toFixed(1)}
   return d;
 }
+function snapLine(n,y){
+  var L=(META.pages[n-1].rl)||[],best=null;
+  for(var i=0;i<L.length;i++){if(L[i][0]>=y-2&&L[i][0]-y<=24){best=i;break}}
+  if(best===null)return null;
+  var ly=L[best][0],p=21.6;
+  if(best>0&&ly-L[best-1][0]>=17&&ly-L[best-1][0]<=30)p=ly-L[best-1][0];
+  else if(best+1<L.length&&L[best+1][0]-ly>=17&&L[best+1][0]-ly<=30)p=L[best+1][0]-ly;
+  return {x:+(L[best][1]+2).toFixed(1),y:+(ly-p+3.3).toFixed(1),w:+(L[best][2]-L[best][1]-4).toFixed(1),lh:+p.toFixed(1)};
+}
 function makeNote(n,nt){
   var t=document.createElement('textarea');t.className='note';t.value=nt.t;t.dataset.id=nt.id;t.rows=1;t.spellcheck=false;
-  t.style.left=pctX(nt.x);t.style.top=pctY(nt.y);t.style.width=pctX(Math.max(60,Math.min(W-nt.x-14,380)));
+  t.style.left=pctX(nt.x);t.style.top=pctY(nt.y);t.style.width=pctX(nt.w?nt.w:Math.max(60,Math.min(W-nt.x-14,380)));if(nt.lh)t.style.lineHeight=(nt.lh/(0.0235*W)).toFixed(3);
   var grow=function(){t.style.height='auto';t.style.height=t.scrollHeight+'px'};
   t.addEventListener('input',function(){nt.t=t.value;grow();save()});
   t.addEventListener('blur',function(){if(!t.value.trim())removeNote(n,nt.id)});
@@ -255,6 +273,7 @@ doc.addEventListener('click',function(e){
     var n=parseInt(t.dataset.n,10),r=t.getBoundingClientRect();
     var x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     var nt={id:uid(),x:+Math.max(8,Math.min(W-70,x)).toFixed(1),y:+Math.max(8,y-7).toFixed(1),t:''};
+    var sn=snapLine(n,y);if(sn){nt.x=sn.x;nt.y=sn.y;nt.w=sn.w;nt.lh=sn.lh}
     (data.notes[n]=data.notes[n]||[]).push(nt);history.push({t:'n',p:n,id:nt.id});
     var el=makeNote(n,nt);t.appendChild(el);el.focus();save();
   }
@@ -340,6 +359,45 @@ function buildToc(){
 }
 function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
 
+/* lišty zůstávají vidět i při přiblížení prstům (pinch) */
+function pinBars(){
+  var v=window.visualViewport;if(!v)return;
+  var els=[['#top','0 0',0],['#tools','0 100%',1],['#inst','0 100%',1]],ch=document.documentElement.clientHeight;
+  var off=v.scale<=1.01&&Math.abs(v.offsetLeft)<1&&Math.abs(v.offsetTop)<1;
+  els.forEach(function(x){
+    var e=$(x[0]);if(!e)return;
+    if(off){e.style.transform='';return}
+    var ty=x[2]?(v.offsetTop+v.height-ch):v.offsetTop;
+    e.style.transformOrigin=x[1];e.style.transform='translate('+v.offsetLeft+'px,'+ty+'px) scale('+(1/v.scale)+')';
+  });
+}
+(function(){var v=window.visualViewport,r=0;if(!v)return;
+  function q(){if(r)return;r=requestAnimationFrame(function(){r=0;pinBars()})}
+  v.addEventListener('resize',q);v.addEventListener('scroll',q);window.addEventListener('scroll',q,{passive:true});})();
+/* písmo poznámek */
+var FONTS=[
+ {id:'rukopis',n:'Rukopis',f:'"Segoe Print","Bradley Hand","Comic Sans MS",cursive,sans-serif'},
+ {id:'psaci',n:'Psací písmo',f:'"Segoe Script","Snell Roundhand","Apple Chancery","Brush Script MT","Lucida Handwriting",cursive'},
+ {id:'tiskaci',n:'Tiskací (hravé)',f:'"Comic Sans MS","Chalkboard SE","Marker Felt","Comic Neue",sans-serif'},
+ {id:'sans',n:'Bezpatkové',f:'-apple-system,"Segoe UI",Roboto,Arial,sans-serif'},
+ {id:'serif',n:'Patkové',f:'Georgia,"Times New Roman",Times,serif'},
+ {id:'mono',n:'Strojopis',f:'"Courier New",Courier,monospace'}
+],LSF='zk2027.font';
+function applyFont(id,silent){
+  var f=FONTS.filter(function(x){return x.id===id})[0]||FONTS[0];
+  document.documentElement.style.setProperty('--nf',f.f);
+  if(!silent){lsSet(LSF,f.id);afterLayoutGrow()}
+  document.querySelectorAll('#flist .f').forEach(function(b){b.classList.toggle('sel',b.dataset.id===f.id)});
+}
+function buildFonts(){
+  var h='';FONTS.forEach(function(f){h+='<button class="f" data-id="'+f.id+'" style="font-family:'+f.f.replace(/"/g,"'")+'">Zalít rajčata 12. 5.<small>'+f.n+'</small></button>'});
+  $('#flist').innerHTML=h;
+  $('#flist').addEventListener('click',function(e){var b=e.target.closest('.f');if(b)applyFont(b.dataset.id)});
+  applyFont(lsGet(LSF)||'rukopis',true);
+}
+$('#mFont').addEventListener('click',function(){$('#menu').style.display='none';$('#shade').style.display='none';$('#fdlg').style.display='flex'});
+$('#fClose').addEventListener('click',function(){$('#fdlg').style.display='none'});
+$('#fdlg').addEventListener('click',function(e){if(e.target===this)this.style.display='none'});
 /* nabídka instalace */
 var deferredInstall=null,LSI='zk2027.install.hide';
 function isStandalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true}
@@ -398,7 +456,7 @@ $('#mClear').addEventListener('click',function(){
 
 /* ---------- start ---------- */
 function start(){
-  loadData();
+  loadData();buildFonts();
   var z=parseFloat(lsGet(LSZ));if(z>=1&&z<=3)zoom=z;
   $('#mInfo').textContent='Verze '+VERSION+' · zápisy se ukládají jen v tomto zařízení';
   fetch('meta.json').then(function(r){return r.json()}).then(function(m){
