@@ -1,5 +1,5 @@
 // service worker = skript, který drží offline kopii aplikace
-const CACHE='zahradni-kalendar-v2';
+const CACHE='zahradni-kalendar-v3';
 const FILES=['./','index.html','meta.json','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
